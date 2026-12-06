@@ -6,6 +6,20 @@ Displays your current Spotify track (album art, song name, artist) on the built-
 
 ---
 
+## Layouts
+
+| Clean | Cover top |
+|---|---|
+| ![Clean layout: big album art on the left, song and artist on the right](docs/images/layout-clean.png) | ![Cover top layout: album art across the top, song and artist in a bar below](docs/images/layout-cover-top.png) |
+| **Progress** | **Ambient** |
+| ![Progress layout: album art, song, artist, album, progress bar and timestamps](docs/images/layout-progress.png) | ![Ambient layout: Clean layout on a gradient made from the album art's colours](docs/images/layout-ambient.png) |
+| **Ambient · Solid background** | |
+| ![Ambient layout with the Solid background: one colour taken from the album art](docs/images/layout-ambient-solid.png) | |
+
+*Rendered by the tool itself, exactly as the keyboard receives them (160×96, reduced colours and dithering), enlarged 3×. Stand-in cover photos from [Unsplash](https://unsplash.com) via [picsum.photos](https://picsum.photos); song names are made up.*
+
+---
+
 ## Requirements
 
 - **Keyboard:** Yunzii B75 Pro Max (the HID protocol is specific to this model)
