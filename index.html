@@ -214,10 +214,10 @@
   <div style="margin-top:8px;">
     <div class="hint" style="margin-bottom:6px;">Update interval:</div>
     <div class="interval-row">
-      <button class="interval-btn active" onclick="setIntervalVal(1000,this)">1s</button>
-      <button class="interval-btn" onclick="setIntervalVal(2000,this)">2s</button>
-      <button class="interval-btn" onclick="setIntervalVal(5000,this)">5s</button>
-      <button class="interval-btn" onclick="setIntervalVal(10000,this)">10s</button>
+      <button class="interval-btn active" data-ms="1000" onclick="setIntervalVal(1000)">1s</button>
+      <button class="interval-btn" data-ms="2000" onclick="setIntervalVal(2000)">2s</button>
+      <button class="interval-btn" data-ms="5000" onclick="setIntervalVal(5000)">5s</button>
+      <button class="interval-btn" data-ms="10000" onclick="setIntervalVal(10000)">10s</button>
     </div>
   </div>
   <div class="btn-row" style="margin-top:14px;">
@@ -1089,46 +1089,81 @@ function toggleAuto() {
   else { stopAuto(); log('Auto OFF', 'info'); }
 }
 
-function cycleLayout() {
-  layoutMode = (layoutMode + 1) % 4;
-  const labels = ['Clean', 'Cover top', 'Progress', 'Ambient'];
-  document.getElementById('layoutLabel').textContent = labels[layoutMode];
+const LAYOUT_LABELS = ['Clean', 'Cover top', 'Progress', 'Ambient'];
+const FIT_LABELS    = ['Stretch', 'Zoom', 'Blur sides'];
+const BG_LABELS     = { gradient: 'Gradient', solid: 'Solid' };
+const DITHER_LABELS = { pattern: 'Pattern', smooth: 'Smooth', off: 'Off' };
+
+// ─── Saved settings ───────────────────────────────────────────────────────────
+// Display settings are remembered in this browser (localStorage) between visits
+const SETTINGS_KEY = 'display_settings';
+
+function saveSettings() {
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({
+      layoutMode, coverFitMode, ambientBg, ambientDither, roundedArt, updateInterval,
+    }));
+  } catch {}
+}
+
+function loadSettings() {
+  let s = {};
+  try { s = JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {}; } catch {}
+  // Only accept known values, so a stale or edited entry can't break the page
+  const isIndex = (v, list) => Number.isInteger(v) && v >= 0 && v < list.length;
+  if (isIndex(s.layoutMode, LAYOUT_LABELS))                 layoutMode     = s.layoutMode;
+  if (isIndex(s.coverFitMode, FIT_LABELS))                  coverFitMode   = s.coverFitMode;
+  if (Object.hasOwn(BG_LABELS, s.ambientBg ?? ''))          ambientBg      = s.ambientBg;
+  if (Object.hasOwn(DITHER_LABELS, s.ambientDither ?? ''))  ambientDither  = s.ambientDither;
+  if (typeof s.roundedArt === 'boolean')                    roundedArt     = s.roundedArt;
+  if ([1000, 2000, 5000, 10000].includes(s.updateInterval)) updateInterval = s.updateInterval;
+}
+
+// Make every control show the current settings
+function syncSettingsUI() {
+  document.getElementById('layoutLabel').textContent    = LAYOUT_LABELS[layoutMode];
+  document.getElementById('fitLabel').textContent       = FIT_LABELS[coverFitMode];
+  document.getElementById('ambientBgLabel').textContent = BG_LABELS[ambientBg];
+  document.getElementById('ditherLabel').textContent    = DITHER_LABELS[ambientDither];
   document.getElementById('fitRow').style.display = layoutMode === 1 ? 'flex' : 'none';
   document.querySelectorAll('.ambient-row').forEach(r => r.style.display = layoutMode === 3 ? 'flex' : 'none');
-  log('Layout: ' + labels[layoutMode], 'info');
+  document.getElementById('roundedToggle').className = 'toggle' + (roundedArt ? ' on' : '');
+  document.querySelectorAll('.interval-btn').forEach(b =>
+    b.classList.toggle('active', Number(b.dataset.ms) === updateInterval));
+}
+
+// Shared by every display setting: update controls, remember, push the new look
+function settingChanged(msg) {
+  syncSettingsUI();
+  saveSettings();
+  log(msg, 'info');
   redraw();
+}
+
+function cycleLayout() {
+  layoutMode = (layoutMode + 1) % 4;
+  settingChanged('Layout: ' + LAYOUT_LABELS[layoutMode]);
 }
 
 function cycleAmbientBg() {
   ambientBg = ambientBg === 'gradient' ? 'solid' : 'gradient';
-  const label = ambientBg === 'solid' ? 'Solid' : 'Gradient';
-  document.getElementById('ambientBgLabel').textContent = label;
-  log('Background: ' + label, 'info');
-  redraw();
+  settingChanged('Background: ' + BG_LABELS[ambientBg]);
 }
 
 function cycleDither() {
-  const modes  = ['pattern', 'smooth', 'off'];
-  const labels = { pattern: 'Pattern', smooth: 'Smooth', off: 'Off' };
+  const modes = Object.keys(DITHER_LABELS);
   ambientDither = modes[(modes.indexOf(ambientDither) + 1) % modes.length];
-  document.getElementById('ditherLabel').textContent = labels[ambientDither];
-  log('Dithering: ' + labels[ambientDither], 'info');
-  redraw();
+  settingChanged('Dithering: ' + DITHER_LABELS[ambientDither]);
 }
 
 function cycleFit() {
   coverFitMode = (coverFitMode + 1) % 3;
-  const labels = ['Stretch', 'Zoom', 'Blur sides'];
-  document.getElementById('fitLabel').textContent = labels[coverFitMode];
-  log('Art fit: ' + labels[coverFitMode], 'info');
-  redraw();
+  settingChanged('Art fit: ' + FIT_LABELS[coverFitMode]);
 }
 
 function toggleRounded() {
   roundedArt = !roundedArt;
-  document.getElementById('roundedToggle').className = 'toggle' + (roundedArt ? ' on' : '');
-  log('Rounded corners ' + (roundedArt ? 'ON' : 'OFF'), 'info');
-  redraw();
+  settingChanged('Rounded corners ' + (roundedArt ? 'ON' : 'OFF'));
 }
 
 // Helper: clip a rounded rect region before drawing into it
@@ -1159,10 +1194,10 @@ function stopAuto() {
   if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; }
 }
 
-function setIntervalVal(ms, btn) {
+function setIntervalVal(ms) {
   updateInterval = ms;
-  document.querySelectorAll('.interval-btn').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
+  syncSettingsUI();
+  saveSettings();
   if (autoUpdate) { stopAuto(); autoUpdate=true; document.getElementById('autoToggle').className='toggle on'; runAuto(); }
 }
 
@@ -1184,6 +1219,8 @@ async function init() {
     if (inp) inp.value = saved;
   }
   document.getElementById('debugToggle').className = 'toggle' + (debugLog ? ' on' : '');
+  loadSettings();
+  syncSettingsUI();
   drawIdleScreen();
   log('Ready.', 'info');
 

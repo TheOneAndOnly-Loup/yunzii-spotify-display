@@ -66,6 +66,8 @@ That's it — the page checks Spotify every second and updates the screen whenev
 
 ## Options
 
+Your display settings (layout, art fit, background, dithering, rounded corners and update interval) are remembered in your browser and restored the next time you open the page.
+
 | Control | Description |
 |---|---|
 | **Auto-update** | Toggle watching Spotify on/off |
@@ -123,6 +125,7 @@ Turn on **Debug messages** in the Log card first — it shows exactly what the p
 
 - Your Client ID is stored only in your browser's `localStorage` — it never leaves your machine
 - Spotify tokens are also stored in `localStorage` and only used to call Spotify's API
+- Your display settings are saved in `localStorage` too — they stay in your browser
 - Album cover URLs (public Spotify image links, nothing tied to your account) are fetched through the images.weserv.nl proxy
 - No analytics, no tracking, no server
 
